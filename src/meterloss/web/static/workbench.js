@@ -82,6 +82,35 @@ function renderMetrics(metrics) {
     byId('metrics').replaceChildren(...items);
 }
 
+const DISPOSITION_COLUMNS = {
+    priority: '顺序',
+    sector: '分区',
+    attribution: '差额归因',
+    action: '派工',
+    work_type: '工单要点',
+    state: '本班名额',
+    latest_night: '依据夜窗',
+    unexplained_l: '差额 L',
+    unexplained_share: '差额占比',
+    trend_l: '环比变化 L',
+    reason: '裁决依据',
+};
+
+function renderDispositions(snapshot) {
+    const target = byId('dispositions');
+    const records = snapshot?.dispositions || snapshot?.next_shift_dispositions || [];
+    target.replaceChildren();
+    if (!records.length) {
+        target.append(named('p', '当前没有可生成下一班处置的分区对账记录', 'empty'));
+        return;
+    }
+    renderTable(target, records, DISPOSITION_COLUMNS);
+    const late = snapshot.late_revisions || snapshot.deferred_revisions || [];
+    if (late.length) {
+        target.append(named('p', `${late.length} 条总表修订晚于本次核算时点，已留到下次核算。`, 'empty'));
+    }
+}
+
 function renderRows() {
     const query = byId('row-filter').value.toLocaleLowerCase().trim();
     const visible = active.rows.filter((record) => Object.values(record).some((entry) => text(entry).toLocaleLowerCase().includes(query)) || !query);
@@ -133,6 +162,7 @@ function render(snapshot) {
     byId('run-id').textContent = snapshot.run_id;
     byId('export').disabled = false;
     renderMetrics(snapshot.metrics);
+    renderDispositions(snapshot);
     renderRows();
     renderEvidence();
     const chart = byId('chart');

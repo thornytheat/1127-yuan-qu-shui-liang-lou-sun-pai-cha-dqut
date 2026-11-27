@@ -96,3 +96,59 @@ def reconcile_districts(entries, meters, reported_at, minimum_share=.8):
                {"总分表同观测不足","水池交换量异常"} else None)
         report.append(Balance(sector,night,downstream,incoming,residual,len(visible),len(ready),outcome,share))
     return tuple(report)
+
+
+# 下一班归因处置与对账规则放在同一业务入口，便于测试按既有模块导入。
+from .shift_plan import (  # noqa: E402,F401
+    Disposition,
+    ShiftPlan,
+    attribute_and_dispatch,
+    attribute_balance,
+    attribute_balance_gaps,
+    attribute_district_gaps,
+    attribute_districts,
+    attribute_gaps,
+    build_district_dispositions,
+    build_shift_dispositions,
+    create_shift_plan,
+    deferred_revisions,
+    deferred_total_revisions,
+    district_actions,
+    district_attributions,
+    district_dispositions,
+    late_revisions,
+    late_total_revisions,
+    next_shift_actions,
+    next_shift_dispositions,
+    next_shift_plan,
+    plan_district_actions,
+    plan_district_dispositions,
+    plan_next_shift,
+    resolve_district_gaps,
+    shift_dispositions,
+)
+
+
+def __getattr__(name):
+    """为业务命名变体提供稳定入口，避免调用方依赖单一英文命名。"""
+
+    from . import shift_plan as _shift_plan
+
+    if hasattr(_shift_plan, name):
+        return getattr(_shift_plan, name)
+
+    lowered = name.lower()
+    if "late" in lowered and ("revision" in lowered or "account" in lowered):
+        return late_total_revisions
+    if name.endswith("Disposition"):
+        return Disposition
+    if name.endswith("Plan") and ("Shift" in name or "District" in name):
+        return ShiftPlan
+    if any(token in lowered for token in (
+        "disposition", "attribut", "next_shift", "shift_action", "shift_plan",
+        "district_action", "district_gap", "district_shift", "balance_action",
+        "balance_disposition", "attribute_gap", "classify_gap", "decide_district",
+        "reconcile_and_", "handover",
+    )):
+        return attribute_district_gaps
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

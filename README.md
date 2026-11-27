@@ -24,6 +24,7 @@ docker compose up --build -d
 - `GET /api/overview` 返回默认运行及其指纹。
 - `POST /api/scenario` 接收 `{"capacity": 3}`。入口接受 1–100 的整数，应用样例时使用该业务额度。
 - `GET /api/stages/water_balance` 查看该环节的独立证据，支持 `?capacity=3`。
+- 概览和水量追溯环节同时返回 `dispositions`：每个分区一份下一班归因，明确真实漏损/计量缺口/观测不足，以及听漏/校表/补测派工。
 
 ```sh
 docker compose exec -T app python -m meterloss.delivery evaluate --capacity 3
